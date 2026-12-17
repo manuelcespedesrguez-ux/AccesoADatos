@@ -41,6 +41,7 @@ public class FormularioPeliculas extends JPanel {
     private final JTextField campoTitulo = new JTextField();
     private final JTextField campoIdioma = new JTextField();
     private final JTextField campoTarifa = new JTextField();
+    private final JTextField campoDescuento = new JTextField();
 
     // Valor inicial 1, mínimo 1, máximo 30 y avance de uno en uno.
     private final JSpinner campoDias = new JSpinner(new SpinnerNumberModel(1, 1, 30, 1));
@@ -58,6 +59,7 @@ public class FormularioPeliculas extends JPanel {
     private final JButton botonGuardar = new JButton("Guardar");
     private final JButton botonCancelar = new JButton("Cancelar");
     private final JButton botonRecargar = new JButton("Recargar");
+    private final JButton botonDescuento = new JButton("Aplicar descuento");
     private final JLabel mensaje = new JLabel("Selecciona una película.");
 
     public FormularioPeliculas(Catalogo catalogo) {
@@ -89,15 +91,17 @@ public class FormularioPeliculas extends JPanel {
         campoIdioma.setEditable(false);
         listaCategorias.setVisibleRowCount(3);
 
-        // GridLayout coloca los componentes en 6 filas y 2 columnas:
+        // GridLayout coloca los componentes en 7 filas y 2 columnas:
         // una etiqueta a la izquierda y su campo a la derecha.
-        JPanel panelCampos = new JPanel(new GridLayout(6, 2, 8, 8));
+        JPanel panelCampos = new JPanel(new GridLayout(7, 2, 8, 8));
         panelCampos.add(new JLabel("Película:"));
         panelCampos.add(campoTitulo);
         panelCampos.add(new JLabel("Idioma:"));
         panelCampos.add(campoIdioma);
         panelCampos.add(new JLabel("Tarifa (€):"));
         panelCampos.add(campoTarifa);
+        panelCampos.add(new JLabel("Descuento (%):"));
+        panelCampos.add(campoDescuento);
         panelCampos.add(new JLabel("Duración (días):"));
         panelCampos.add(campoDias);
         panelCampos.add(new JLabel("Categorías actuales:"));
@@ -109,6 +113,7 @@ public class FormularioPeliculas extends JPanel {
         panelBotones.add(botonGuardar);
         panelBotones.add(botonCancelar);
         panelBotones.add(botonRecargar);
+        panelBotones.add(botonDescuento);
 
         JPanel panelEdicion = new JPanel(new BorderLayout(8, 8));
         panelEdicion.setBorder(
@@ -131,6 +136,7 @@ public class FormularioPeliculas extends JPanel {
     private void conectarBotones() {
         botonBuscar.addActionListener(e -> buscarPeliculas());
         botonGuardar.addActionListener(e -> guardarCambios());
+        botonDescuento.addActionListener(e -> aplicarDescuento());
 
         // Ambos botones recuperan los valores guardados en la base.
         // Cancelar descarta la edición pendiente; no deshace un commit.
@@ -223,6 +229,7 @@ public class FormularioPeliculas extends JPanel {
         campoTitulo.setText(pelicula.getId() + " - " + pelicula.getTitulo());
         campoIdioma.setText(pelicula.getIdioma());
         campoTarifa.setText(pelicula.getTarifa().toPlainString());
+        campoDescuento.setText("");
         campoDias.setValue(pelicula.getDias());
 
         modeloCategorias.clear();
@@ -295,6 +302,7 @@ public class FormularioPeliculas extends JPanel {
         campoTitulo.setText("");
         campoIdioma.setText("");
         campoTarifa.setText("");
+        campoDescuento.setText("");
         campoDias.setValue(1);
         modeloCategorias.clear();
         if (categoriaParaAnadir.getItemCount() > 0) {
@@ -306,9 +314,11 @@ public class FormularioPeliculas extends JPanel {
     /** Solo permite editar cuando hay una película cargada. */
     private void permitirEdicion(boolean permitir) {
         campoTarifa.setEnabled(permitir);
+        campoDescuento.setEnabled(permitir);
         campoDias.setEnabled(permitir);
         categoriaParaAnadir.setEnabled(permitir);
         botonGuardar.setEnabled(permitir);
+        botonDescuento.setEnabled(permitir);
         botonCancelar.setEnabled(permitir);
         botonRecargar.setEnabled(permitir);
     }
@@ -321,5 +331,37 @@ public class FormularioPeliculas extends JPanel {
         mensaje.setText(texto);
         JOptionPane.showMessageDialog(this, texto,
                 "Editor Sakila", JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void aplicarDescuento() {
+        if (peliculaSeleccionada == null) {
+            return;
+        }
+
+        try {
+            String textoTarifa = campoTarifa.getText().trim().replace(',', '.');
+            BigDecimal tarifaActual = new BigDecimal(textoTarifa);
+
+            String textoDescuento = leerDescuento();
+            BigDecimal porcentaje = new BigDecimal(textoDescuento);
+
+            BigDecimal nuevaTarifa = Validacion.aplicarDescuento(tarifaActual, porcentaje);
+
+            mostrarTarifa(nuevaTarifa);
+            mensaje.setText("Se ha aplicado correctamente el descuento, pulsa guardar para confirmar los cambios");
+
+        } catch (NumberFormatException e) {
+            mostrarError("Escribe una tarifa y un descuento numérico.");
+        } catch (IllegalArgumentException e) {
+            mostrarError("Ha ocurrido un error: " + e.getMessage());
+        }
+    }
+
+    private String leerDescuento() {
+        return campoDescuento.getText().trim().replace(',', '.');
+    }
+
+    private void mostrarTarifa(BigDecimal tarifa) {
+        campoTarifa.setText(tarifa.toPlainString());
     }
 }

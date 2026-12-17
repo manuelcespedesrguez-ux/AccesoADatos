@@ -2,6 +2,7 @@ package es.aula.sakila.datos;
 
 import es.aula.sakila.datos.Datos.Cambios;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 public class Validacion {
 
@@ -25,5 +26,19 @@ public class Validacion {
         if (dias < 1 || dias > 30) {
             throw new IllegalArgumentException("La duración debe estar entre 1 y 30 días.");
         }
+    }
+
+    public static BigDecimal aplicarDescuento(BigDecimal tarifa, BigDecimal porcentaje) {
+        if (tarifa == null || tarifa.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("La tarifa no puede ser negativa");
+        }
+
+        if (porcentaje == null || porcentaje.compareTo(new BigDecimal("1")) < 0 || porcentaje.compareTo(new BigDecimal("50")) > 0) {
+            throw new IllegalArgumentException("El descuento debe estar entre el 1% y el 50%");
+        }
+
+        BigDecimal factor = BigDecimal.ONE.subtract(porcentaje.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP));
+
+        return tarifa.multiply(factor).setScale(2, RoundingMode.HALF_UP);
     }
 }
